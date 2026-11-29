@@ -281,8 +281,6 @@ class BiLSTMCTCModule(pl.LightningModule):
         self,
         in_features: int,
         mlp_features: Sequence[int],
-        block_channels: Sequence[int],
-        kernel_width: int,
         lstm_hidden_size: int,
         lstm_num_layers: int,
         lstm_dropout: float,
