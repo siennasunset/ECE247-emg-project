@@ -8,6 +8,7 @@ from collections.abc import Sequence
 
 import torch
 from torch import nn
+from pytorch_tcn import TCN
 
 
 class SpectrogramNorm(nn.Module):
@@ -370,3 +371,35 @@ class CNNBiLSTMEncoder(nn.Module):
         inputs = inputs.permute(2, 0, 1)
 
         return self.bilstm(inputs, input_lengths)
+
+
+
+class TCNEncoder(nn.Module):
+    def __init__(
+        self,
+        input_size: int,
+        tcn_channels: Sequence[int],
+        kernel_size: int = 3,
+        tcn_dropout: float = 0.2,
+    ) -> None:
+        super().__init__()
+
+        self.tcn = TCN(
+            num_inputs=input_size,
+            num_channels=tcn_channels,
+            kernel_size=kernel_size,
+            dropout=tcn_dropout,
+            causal=False,
+            use_norm="weight_norm",
+            activation="relu",
+            input_shape="NCL",
+        )
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # (T, N, C) -> (N, C, T)
+        x = x.permute(1, 2, 0)
+
+        x = self.tcn(x)
+
+        # (N, C, T) -> (T, N, C)
+        return x.permute(2, 0, 1)
