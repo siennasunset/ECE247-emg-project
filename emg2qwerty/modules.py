@@ -278,3 +278,76 @@ class TDSConvEncoder(nn.Module):
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         return self.tds_conv_blocks(inputs)  # (T, N, num_features)
+
+
+#BiLSTM Implementation
+#Pytorch docs: https://docs.pytorch.org/tutorials/beginner/nlp/advanced_tutorial.html
+# Author: Robert Guthrie
+
+#Based on Pytorch's BiLSTM CRF model, repurposed into a CTC model. 
+#CRF is originally for word tokens, which is discrete.
+#However emg data features are continuous, variable length signals mapped onto characters
+
+
+
+import torch
+import torch.autograd as autograd
+import torch.nn as nn
+import torch.optim as optim
+
+torch.manual_seed(1) #starting seed/state for PyTorch's pseudo-random number generators (PRNGs) located on the GPUs in C++
+
+#Readibility helper functions
+def argmax(vec):
+    # return the argmax as a python int integer, not the infinity norm!
+    _, idx = torch.max(vec, 1)
+    return idx.item()
+
+def prepare_sequence(seq, to_ix):
+    #turns text into integers for calculations, assigning a unique ID number to every word in dataset
+    idxs = [to_ix[w] for w in seq]
+    return torch.tensor(idxs, dtype=torch.long)
+
+def log_sum_exp(vec):
+    # Compute log sum exp in a numerically stable way for the forward algorithm
+    max_score = vec[0, argmax(vec)]
+    max_score_broadcast = max_score.view(1, -1).expand(1, vec.size()[1])
+    return max_score + \
+        torch.log(torch.sum(torch.exp(vec - max_score_broadcast)))
+
+class BiLSTMEncoder(nn.Module):
+    def __init__(
+        self,
+        input_size,
+        hidden_dim,
+        num_classes,
+        num_layers=1,
+        dropout=0.0,
+    ):
+        super(BiLSTMEncoder, self).__init__()
+
+        self.lstm = nn.LSTM(
+            input_size,
+            hidden_dim // 2,
+            num_layers=num_layers,
+            bidirectional=True,
+            dropout=dropout if num_layers > 1 else 0.0,
+        )
+
+        self.hidden2tag = nn.Linear(hidden_dim, num_classes)
+
+    def forward(self, inputs, input_lengths):
+        packed_inputs = nn.utils.rnn.pack_padded_sequence(
+            inputs,
+            input_lengths.cpu().long(),
+            enforce_sorted=False,
+        )
+
+        packed_out, _ = self.lstm(packed_inputs)
+
+        lstm_out, _ = nn.utils.rnn.pad_packed_sequence(
+            packed_out,
+            total_length=inputs.shape[0],
+        )
+
+        return self.hidden2tag(lstm_out)
