@@ -3,9 +3,9 @@ module:
   _target_: emg2qwerty.lightning.CNNBiLSTMCTCModule
   in_features: 528
   mlp_features: [384]
-  cnn_channels: [64, 128]  # Two CNN layers
-  kernel_size: 5
-  lstm_hidden_size: 128
+  cnn_channels: 256
+  cnn_kernel_size: 5
+  lstm_hidden_size: 256
   lstm_num_layers: 2
   lstm_dropout: 0.2
 

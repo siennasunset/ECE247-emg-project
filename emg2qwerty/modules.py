@@ -325,3 +325,48 @@ class BiLSTMEncoder(nn.Module):
         )
 
         return self.hidden2tag(lstm_out)
+
+
+class CNNBiLSTMEncoder(nn.Module):
+    #CNNEncoder that wraps a temporal CNN & BiLSTMEncoder
+    def __init__(
+        self,
+        input_size,
+        cnn_channels,
+        kernel_size,
+        hidden_dim,
+        num_classes,
+        num_layers=1,
+        dropout=0.0,
+    ):
+        super(CNNBiLSTMEncoder, self).__init__()
+
+        self.cnn = nn.Sequential(
+            nn.Conv1d(
+                in_channels=input_size,
+                out_channels=cnn_channels,
+                kernel_size=kernel_size,
+                padding=kernel_size // 2,
+            ),
+            nn.ReLU(),
+        )
+
+        self.bilstm = BiLSTMEncoder(
+            input_size=cnn_channels,
+            hidden_dim=hidden_dim,
+            num_classes=num_classes,
+            num_layers=num_layers,
+            dropout=dropout,
+        )
+
+    def forward(self, inputs, input_lengths):
+        # (T, N, C) -> (N, C, T)
+        inputs = inputs.permute(1, 2, 0)
+
+        # CNN feature extraction
+        inputs = self.cnn(inputs)
+
+        # (N, C, T) -> (T, N, C)
+        inputs = inputs.permute(2, 0, 1)
+
+        return self.bilstm(inputs, input_lengths)
