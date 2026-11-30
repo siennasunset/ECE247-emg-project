@@ -1,0 +1,23 @@
+# @package _global_
+
+defaults:
+  - override /model: bilstm_ctc
+
+# Keep your existing transform definitions:
+# to_tensor, band_rotation, temporal_jitter,
+# logspec, specaug, amplitude_scaling
+
+transforms:
+  train:
+    - ${to_tensor}
+    - ${amplitude_scaling}
+    - ${band_rotation}
+    - ${temporal_jitter}
+    - ${logspec}
+    - ${specaug}
+
+  val:
+    - ${to_tensor}
+    - ${logspec}
+
+  test: ${transforms.val}
