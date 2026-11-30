@@ -25,6 +25,25 @@ specaug:
   n_freq_masks: 2
   freq_mask_param: 4
 
+amplitude_scaling:
+  _target_: emg2qwerty.transforms.ForEach
+  transform:
+    _target_: emg2qwerty.transforms.RandomAmplitudeScaling
+    min_scale: 0.8
+    max_scale: 1.2
+
+gaussian_noise:
+  _target_: emg2qwerty.transforms.ForEach
+  transform:
+    _target_: emg2qwerty.transforms.RandomGaussianNoise
+    noise_std: 0.02
+
+electrode_dropout:
+  _target_: emg2qwerty.transforms.ForEach
+  transform:
+    _target_: emg2qwerty.transforms.RandomElectrodeDropout
+    drop_prob: 0.1
+
 transforms:
   train:
     - ${to_tensor}
@@ -38,3 +57,37 @@ transforms:
     - ${logspec}
 
   test: ${transforms.val}
+
+  amplitude:
+    - ${to_tensor}
+    - ${amplitude_scaling}
+    - ${band_rotation}
+    - ${temporal_jitter}
+    - ${logspec}
+    - ${specaug}
+
+  noise:
+    - ${to_tensor}
+    - ${gaussian_noise}
+    - ${band_rotation}
+    - ${temporal_jitter}
+    - ${logspec}
+    - ${specaug}
+
+  dropout:
+    - ${to_tensor}
+    - ${electrode_dropout}
+    - ${band_rotation}
+    - ${temporal_jitter}
+    - ${logspec}
+    - ${specaug}
+
+  combined:
+    - ${to_tensor}
+    - ${amplitude_scaling}
+    - ${gaussian_noise}
+    - ${electrode_dropout}
+    - ${band_rotation}
+    - ${temporal_jitter}
+    - ${logspec}
+    - ${specaug}

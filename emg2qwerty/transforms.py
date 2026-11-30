@@ -120,6 +120,56 @@ class RandomBandRotation:
         return tensor.roll(offset, dims=self.channel_dim)
 
 
+
+@dataclass
+class RandomAmplitudeScaling:
+    """Randomly scales the amplitude of an EMG recording."""
+
+    min_scale: float = 0.8
+    max_scale: float = 1.2
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        scale = torch.empty(1).uniform_(
+            self.min_scale, self.max_scale
+        ).item()
+        return tensor * scale
+
+
+@dataclass
+class RandomGaussianNoise:
+    """Adds Gaussian noise relative to the signal's standard deviation."""
+
+    noise_std: float = 0.02
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        noise = torch.randn_like(tensor) * (
+            self.noise_std * tensor.std().clamp_min(1e-8)
+        )
+        return tensor + noise
+
+
+@dataclass
+class RandomElectrodeDropout:
+    """Randomly drops electrode channels across an entire recording."""
+
+    drop_prob: float = 0.1
+
+    def __call__(self, tensor: torch.Tensor) -> torch.Tensor:
+        # Input shape: (T, C)
+        num_channels = tensor.shape[-1]
+
+        mask = (
+            torch.rand(num_channels, device=tensor.device)
+            > self.drop_prob
+        )
+
+        # Ensure at least one electrode remains active.
+        if not mask.any():
+            mask[torch.randint(num_channels, (1,))] = True
+
+        return tensor * mask.to(tensor.dtype)
+
+
 @dataclass
 class TemporalAlignmentJitter:
     """Applies a temporal jittering augmentation that randomly jitters the
