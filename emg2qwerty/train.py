@@ -97,6 +97,11 @@ def main(config: DictConfig):
     )
 
     if config.train:
+        print("CURRENT WORKING DIRECTORY:", Path.cwd(), flush=True)
+        print("CHECKPOINT DIRECTORY:", checkpoint_dir, flush=True)
+        print("CHECKPOINT EXISTS:", checkpoint_dir.exists(), flush=True)
+        print("CHECKPOINT FILES:", list(checkpoint_dir.glob("*.ckpt")), flush=True)
+
         # Check if a past checkpoint exists to resume training from
         checkpoint_dir = Path.cwd().joinpath("checkpoints")
         resume_from_checkpoint = utils.get_last_checkpoint(checkpoint_dir)
