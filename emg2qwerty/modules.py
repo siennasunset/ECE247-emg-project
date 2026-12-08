@@ -285,6 +285,7 @@ class TDSConvEncoder(nn.Module):
 #Pytorch docs: https://docs.pytorch.org/tutorials/beginner/nlp/advanced_tutorial.html
 # Author: Robert Guthrie
 
+#https://arxiv.org/abs/1508.01991 
 #Based on Pytorch's BiLSTM CRF model, repurposed into a CTC model. 
 #CRF is originally for word tokens, which is discrete.
 #However emg data features are continuous, variable length signals mapped onto characters
@@ -375,6 +376,7 @@ class CNNBiLSTMEncoder(nn.Module):
 
 
 class TCNEncoder(nn.Module):
+    #https://arxiv.org/abs/1611.05267
     def __init__(
         self,
         input_size: int,
